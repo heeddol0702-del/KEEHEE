@@ -1,0 +1,366 @@
+import React, { useState, useEffect } from 'react';
+import { Coffee, CreditCard, ChevronLeft, CheckCircle, ShoppingBag, Home, Plus, Minus, X } from 'lucide-react';
+
+const KioskApp = () => {
+  // 화면 상태: start, menu, option, cart, payment, receipt
+  const [screen, setScreen] = useState('start');
+  const [cart, setCart] = useState([]);
+  const [selectedMenu, setSelectedMenu] = useState(null);
+  const [tempOptions, setTempOptions] = useState({
+    temperature: 'hot', // hot or ice
+    count: 1,
+    shot: 'normal' // normal or light
+  });
+  const [orderType, setOrderType] = useState(null); // eat-in or takeout
+
+  // 메뉴 데이터
+  const menus = [
+    { id: 1, name: '아메리카노', price: 2000, img: '☕' },
+    { id: 2, name: '카페라떼', price: 3000, img: '🥛' },
+    { id: 3, name: '바닐라라떼', price: 3500, img: '🧉' },
+    { id: 4, name: '유자차', price: 3000, img: '🍋' },
+    { id: 5, name: '허브티', price: 2500, img: '🌿' },
+    { id: 6, name: '생과일주스', price: 4000, img: '🍹' },
+  ];
+
+  // 총 결제 금액 계산
+  const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.count), 0);
+
+  // 초기화
+  const resetOrder = () => {
+    setCart([]);
+    setScreen('start');
+    setOrderType(null);
+  };
+
+  // 장바구니 추가
+  const addToCart = () => {
+    const newItem = {
+      ...selectedMenu,
+      ...tempOptions,
+      cartId: Date.now()
+    };
+    setCart([...cart, newItem]);
+    setScreen('menu');
+  };
+
+  // 옵션 선택 화면 진입
+  const openOption = (menu) => {
+    setSelectedMenu(menu);
+    setTempOptions({ temperature: 'hot', count: 1, shot: 'normal' });
+    setScreen('option');
+  };
+
+  // --- 화면 컴포넌트들 ---
+
+  // 1. 시작 화면
+  if (screen === 'start') {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-amber-50 p-4">
+        <div className="bg-white p-8 rounded-3xl shadow-xl text-center w-full max-w-md border-4 border-amber-200">
+          <div className="mb-6">
+            <Coffee size={80} className="text-amber-600 mx-auto" />
+          </div>
+          <h1 className="text-4xl font-bold text-gray-800 mb-4">행복 카페</h1>
+          <p className="text-xl text-gray-600 mb-10">천천히 연습해보세요</p>
+          
+          <div className="space-y-4">
+            <button 
+              onClick={() => { setOrderType('eat-in'); setScreen('menu'); }}
+              className="w-full bg-amber-500 hover:bg-amber-600 text-white text-3xl font-bold py-6 rounded-2xl shadow-lg transition transform active:scale-95"
+            >
+              먹고 가기
+            </button>
+            <button 
+              onClick={() => { setOrderType('takeout'); setScreen('menu'); }}
+              className="w-full bg-orange-500 hover:bg-orange-600 text-white text-3xl font-bold py-6 rounded-2xl shadow-lg transition transform active:scale-95"
+            >
+              포장 하기
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. 메뉴 선택 화면
+  if (screen === 'menu') {
+    return (
+      <div className="flex flex-col h-screen bg-gray-50">
+        {/* 상단 헤더 */}
+        <div className="bg-amber-600 text-white p-4 flex justify-between items-center shadow-md sticky top-0 z-10">
+          <h2 className="text-2xl font-bold">메뉴를 선택하세요</h2>
+          <button onClick={() => setScreen('start')} className="flex items-center bg-amber-700 px-3 py-2 rounded-lg">
+            <Home size={20} className="mr-1"/> 처음으로
+          </button>
+        </div>
+
+        {/* 메뉴 그리드 */}
+        <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 gap-4">
+          {menus.map((menu) => (
+            <button 
+              key={menu.id}
+              onClick={() => openOption(menu)}
+              className="bg-white p-4 rounded-xl shadow-md border-2 border-gray-100 flex flex-col items-center justify-center h-48 active:border-amber-500 active:bg-amber-50 transition"
+            >
+              <span className="text-6xl mb-3">{menu.img}</span>
+              <span className="text-2xl font-bold text-gray-800 mb-1 break-keep text-center">{menu.name}</span>
+              <span className="text-xl text-amber-600 font-bold">{menu.price.toLocaleString()}원</span>
+            </button>
+          ))}
+        </div>
+
+        {/* 하단 장바구니 요약 */}
+        <div className="bg-white border-t-2 border-gray-200 p-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+          <div className="flex justify-between items-center mb-4">
+            <span className="text-xl text-gray-600">주문한 메뉴: {cart.length}개</span>
+            <span className="text-2xl font-bold text-red-600">총 {totalAmount.toLocaleString()}원</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+             <button 
+              onClick={() => setCart([])}
+              className="bg-gray-400 text-white text-xl font-bold py-4 rounded-xl"
+            >
+              전체 취소
+            </button>
+            <button 
+              onClick={() => cart.length > 0 ? setScreen('cart') : alert('메뉴를 먼저 담아주세요.')}
+              className={`text-white text-xl font-bold py-4 rounded-xl ${cart.length > 0 ? 'bg-red-500 animate-pulse' : 'bg-gray-300'}`}
+            >
+              결제 하기
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. 옵션 선택 화면 (중요: 시니어 맞춤형 단순화)
+  if (screen === 'option') {
+    return (
+      <div className="flex flex-col h-screen bg-white">
+        <div className="bg-gray-100 p-4 flex items-center">
+          <button onClick={() => setScreen('menu')} className="p-2 mr-2">
+            <ChevronLeft size={32} />
+          </button>
+          <h2 className="text-2xl font-bold">옵션을 선택해주세요</h2>
+        </div>
+
+        <div className="flex-1 p-6 overflow-y-auto">
+          <div className="text-center mb-8">
+             <span className="text-6xl block mb-2">{selectedMenu.img}</span>
+             <h3 className="text-3xl font-bold text-gray-800">{selectedMenu.name}</h3>
+             <p className="text-2xl text-amber-600 font-bold mt-2">{selectedMenu.price.toLocaleString()}원</p>
+          </div>
+
+          {/* 온도 선택 */}
+          <div className="mb-8">
+            <h4 className="text-xl font-bold mb-3 text-gray-600">1. 온도를 골라주세요</h4>
+            <div className="grid grid-cols-2 gap-4">
+              <button 
+                onClick={() => setTempOptions({...tempOptions, temperature: 'hot'})}
+                className={`p-6 rounded-xl border-4 text-2xl font-bold flex flex-col items-center ${tempOptions.temperature === 'hot' ? 'border-red-500 bg-red-50 text-red-600' : 'border-gray-200 text-gray-400'}`}
+              >
+                <span>♨️</span>
+                따뜻하게
+              </button>
+              <button 
+                onClick={() => setTempOptions({...tempOptions, temperature: 'ice'})}
+                className={`p-6 rounded-xl border-4 text-2xl font-bold flex flex-col items-center ${tempOptions.temperature === 'ice' ? 'border-blue-500 bg-blue-50 text-blue-600' : 'border-gray-200 text-gray-400'}`}
+              >
+                <span>🧊</span>
+                차가우게
+              </button>
+            </div>
+          </div>
+
+          {/* 농도 선택 */}
+          <div className="mb-8">
+            <h4 className="text-xl font-bold mb-3 text-gray-600">2. 커피 농도</h4>
+            <div className="grid grid-cols-2 gap-4">
+              <button 
+                onClick={() => setTempOptions({...tempOptions, shot: 'normal'})}
+                className={`p-4 rounded-xl border-4 text-xl font-bold ${tempOptions.shot === 'normal' ? 'border-amber-500 bg-amber-50 text-amber-700' : 'border-gray-200 text-gray-400'}`}
+              >
+                보통
+              </button>
+              <button 
+                onClick={() => setTempOptions({...tempOptions, shot: 'light'})}
+                className={`p-4 rounded-xl border-4 text-xl font-bold ${tempOptions.shot === 'light' ? 'border-amber-500 bg-amber-50 text-amber-700' : 'border-gray-200 text-gray-400'}`}
+              >
+                연하게
+              </button>
+            </div>
+          </div>
+
+          {/* 수량 선택 */}
+          <div className="mb-8">
+            <h4 className="text-xl font-bold mb-3 text-gray-600">3. 수량</h4>
+            <div className="flex items-center justify-center bg-gray-100 rounded-xl p-4">
+              <button 
+                onClick={() => setTempOptions({...tempOptions, count: Math.max(1, tempOptions.count - 1)})}
+                className="bg-white p-3 rounded-lg shadow-sm"
+              >
+                <Minus size={32} />
+              </button>
+              <span className="mx-8 text-4xl font-bold">{tempOptions.count}개</span>
+              <button 
+                onClick={() => setTempOptions({...tempOptions, count: tempOptions.count + 1})}
+                className="bg-white p-3 rounded-lg shadow-sm"
+              >
+                <Plus size={32} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-4 border-t border-gray-200">
+          <button 
+            onClick={addToCart}
+            className="w-full bg-amber-600 text-white text-2xl font-bold py-5 rounded-xl shadow-lg hover:bg-amber-700"
+          >
+            주문 담기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 4. 주문 확인 화면
+  if (screen === 'cart') {
+    return (
+      <div className="flex flex-col h-screen bg-gray-50">
+        <div className="bg-white p-4 flex items-center border-b">
+          <button onClick={() => setScreen('menu')} className="p-2 mr-2">
+            <ChevronLeft size={32} />
+          </button>
+          <h2 className="text-2xl font-bold">주문 내역 확인</h2>
+        </div>
+
+        <div className="flex-1 p-4 overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            {cart.map((item, idx) => (
+              <div key={idx} className="p-4 border-b border-gray-100 flex justify-between items-center">
+                <div className="flex items-center">
+                  <span className="text-3xl mr-4">{item.img}</span>
+                  <div>
+                    <h4 className="text-xl font-bold text-gray-800">{item.name}</h4>
+                    <p className="text-gray-500">
+                      {item.temperature === 'hot' ? '따뜻하게' : '차가우게'} / {item.shot === 'light' ? '연하게' : '보통'}
+                    </p>
+                    <p className="text-lg font-bold text-amber-600 mt-1">
+                      {item.price.toLocaleString()}원 x {item.count}개
+                    </p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => {
+                    const newCart = cart.filter((_, i) => i !== idx);
+                    setCart(newCart);
+                    if (newCart.length === 0) setScreen('menu');
+                  }}
+                  className="bg-gray-200 p-2 rounded-lg text-gray-500"
+                >
+                  <X size={24} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-6 bg-white border-t rounded-t-3xl shadow-[0_-4px_10px_rgba(0,0,0,0.1)]">
+          <div className="flex justify-between items-end mb-6">
+            <span className="text-xl font-bold text-gray-600">최종 결제 금액</span>
+            <span className="text-4xl font-bold text-red-600">{totalAmount.toLocaleString()}원</span>
+          </div>
+          <button 
+            onClick={() => setScreen('payment')}
+            className="w-full bg-red-600 text-white text-3xl font-bold py-6 rounded-2xl shadow-lg animate-bounce"
+          >
+            카드 결제하기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 5. 결제 화면 (시뮬레이션)
+  if (screen === 'payment') {
+    return (
+      <div className="flex flex-col h-screen bg-gray-900 items-center justify-center p-6 text-white relative">
+        <button 
+          onClick={() => setScreen('cart')}
+          className="absolute top-6 left-6 text-gray-400"
+        >
+          <X size={32} />
+        </button>
+
+        <div className="mb-10 text-center">
+          <h2 className="text-3xl font-bold mb-4">신용카드를 넣어주세요</h2>
+          <p className="text-xl text-gray-300">끝까지 꾹 눌러주세요</p>
+        </div>
+
+        <div 
+          onClick={() => {
+            // 결제 성공 시뮬레이션
+            setTimeout(() => setScreen('receipt'), 1500);
+          }}
+          className="bg-gradient-to-br from-amber-400 to-yellow-600 w-64 h-40 rounded-2xl shadow-2xl flex flex-col justify-between p-6 cursor-pointer transform hover:scale-105 transition duration-500 border-b-8 border-r-8 border-yellow-800"
+        >
+          <div className="flex justify-between">
+             <div className="w-12 h-8 bg-yellow-200 rounded opacity-50"></div>
+             <span className="font-bold text-yellow-100">CARD</span>
+          </div>
+          <div className="text-right">
+            <span className="text-sm text-yellow-100 opacity-80">클릭하면 결제됩니다</span>
+          </div>
+        </div>
+
+        <div className="mt-12 bg-gray-700 px-10 py-4 rounded-full animate-pulse">
+          <div className="w-40 h-2 bg-gray-500 rounded-full mx-auto"></div>
+          <p className="text-center mt-2 text-gray-300">카입 투입구</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 6. 영수증/완료 화면
+  if (screen === 'receipt') {
+    return (
+      <div className="flex flex-col h-screen bg-amber-50 items-center justify-center p-6">
+        <div className="bg-white p-8 rounded-3xl shadow-xl w-full max-w-md text-center border-t-8 border-amber-500 relative">
+          <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-green-500 rounded-full p-4 shadow-lg">
+             <CheckCircle size={48} className="text-white" />
+          </div>
+          
+          <h2 className="text-3xl font-bold text-gray-800 mt-8 mb-2">주문이 완료되었습니다!</h2>
+          <p className="text-xl text-gray-500 mb-8">주문번호: <span className="text-4xl font-bold text-amber-600">105</span></p>
+
+          <div className="bg-gray-100 p-4 rounded-xl mb-8 text-left max-h-48 overflow-y-auto">
+            {cart.map((item, idx) => (
+              <div key={idx} className="flex justify-between py-1 text-lg">
+                <span className="text-gray-700">{item.name}</span>
+                <span className="font-bold">{item.price.toLocaleString()}원</span>
+              </div>
+            ))}
+            <div className="border-t border-gray-300 mt-2 pt-2 flex justify-between font-bold text-xl">
+              <span>총 결제금액</span>
+              <span className="text-red-600">{totalAmount.toLocaleString()}원</span>
+            </div>
+          </div>
+
+          <button 
+            onClick={resetOrder}
+            className="w-full bg-amber-600 text-white text-2xl font-bold py-5 rounded-xl shadow-lg hover:bg-amber-700"
+          >
+            처음으로 돌아가기
+          </button>
+        </div>
+      </div>
+    );
+  }
+  
+  return null;
+};
+
+export default KioskApp;
